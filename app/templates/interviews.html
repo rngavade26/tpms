@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Schedule interviews{% endblock %}
+{% block body %}
+{% set i = interview %}
+<h1>{{ "Reschedule round " ~ i.round_no if i else "Schedule interviews" }}</h1><p class="sub">{{ drive.code }}, {{ drive.opening.company.name }}, {{ drive.opening.title }}. {{ people|length }} candidate(s).</p>
+<form class="card" method="post">{{ m.csrf() }}<h2>Round details</h2><div class="grid">{{ m.field("round_no", "Round number", "number", i.round_no if i else drive.interviews|length + 1, min=1) }}{{ m.choose("kind", "Interview type", kinds, i.kind if i else "Technical") }}{{ m.field("venue", "Venue", "text", i.venue if i else "") }}{{ m.field("date", "Date", "date", i.starts_at.strftime("%Y-%m-%d") if i else "") }}{{ m.field("time", "Start time", "time", i.starts_at.strftime("%H:%M") if i else "") }}{{ m.field("duration", "Slot length (10 to 120 minutes)", "number", i.duration if i else 30, min=10, max=120) }}</div>
+{% if plan %}<h2 style="margin-top:16px">Planned slots</h2><table><tr><th>Slot</th><th>Roll no.</th><th>Candidate</th></tr>{% for a, start, end in plan %}<tr><td>{{ start.strftime("%H:%M") }} to {{ end.strftime("%H:%M") }}</td><td>{{ a.student.roll_no }}</td><td>{{ a.student.user.name }}</td></tr>{% endfor %}</table>{% endif %}
+<div class="row"><button class="{{ 'alt' if plan }}" name="action" value="preview">Generate slots</button>{% if plan %}<button name="action" value="confirm">Confirm and send call letters</button>{% endif %}</div></form>
+{% for r in drive.interviews %}<div class="card"><h2>Round {{ r.round_no }}: {{ r.kind }}, {{ r.starts_at.strftime("%d %b %Y") }}, {{ r.venue }}</h2><table><tr><th>Slot</th><th>Roll no.</th><th>Candidate</th><th>Status</th></tr>{% for s in r.slots %}<tr><td>{{ s.starts_at.strftime("%H:%M") }} to {{ s.ends_at.strftime("%H:%M") }}</td><td>{{ s.application.student.roll_no }}</td><td>{{ s.application.student.user.name }}</td><td>{{ m.tag(s.status) }}</td></tr>{% endfor %}</table><div class="row"><a href="{{ url_for('interviews.schedule', drive_id=drive.id, interview_id=r.id) }}">Reschedule</a></div></div>{% endfor %}
+{% endblock %}
