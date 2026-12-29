@@ -16,6 +16,7 @@
     <a href="{{ url_for('students.profile') }}">Profile</a>
     <a href="{{ url_for('drives.browse') }}">Placement drives</a>
     <a href="{{ url_for('applications.mine') }}">My applications</a>
+    <a href="{{ url_for('offers.mine') }}">My offers</a>
     {% elif user.role == "RECRUITER" %}
     <a href="{{ url_for('drives.my_openings') }}">Job openings</a>
     <a href="{{ url_for('shortlisting.index') }}">My drives</a>

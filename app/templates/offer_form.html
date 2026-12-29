@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ "Revise offer" if offer else "Issue offer" }}{% endblock %}
+{% block body %}
+<h1>{{ "Revise offer " ~ offer.code if offer else "Issue offer" }}</h1><p class="sub">{{ a.student.user.name }}, {{ a.student.roll_no }}. {{ a.drive.code }}, {{ a.drive.opening.title }}.</p>
+{% if terms %}<form class="card" method="post">{{ m.csrf() }}<h2>Check before sending</h2><input type="hidden" name="version" value="{{ version }}">
+{% for name, value in terms.items() %}<input type="hidden" name="{{ name }}" value="{{ value }}">{% endfor %}
+<table><tr><th>Designation</th><td class="wrap">{{ terms.designation }}</td></tr><tr><th>CTC per year</th><td>INR {{ "{:,}".format(terms.ctc) }} ({{ terms.ctc|lpa }})</td></tr><tr><th>Joining date</th><td>{{ terms.joining_date.strftime("%d %b %Y") }}</td></tr><tr><th>Response deadline</th><td>{{ terms.expires_on.strftime("%d %b %Y") }}</td></tr></table>
+<div class="row"><button name="action" value="confirm">Confirm and send offer</button></div></form>{% endif %}
+<form class="card" method="post">{{ m.csrf() }}<h2>Offer terms</h2><input type="hidden" name="version" value="{{ version if version is not none else '' }}">
+<div class="grid">{{ m.field("designation", "Designation", "text", offer.designation if offer else a.drive.opening.title, maxlength=120) }}{{ m.field("ctc", "CTC (rupees per year)", "number", offer.ctc if offer else a.drive.opening.ctc, min=1) }}{{ m.field("joining_date", "Joining date", "date", offer.joining_date if offer else "") }}{{ m.field("expires_on", "Response deadline", "date", offer.expires_on if offer else "") }}</div>
+<div class="row"><button class="{{ 'alt' if terms }}" name="action" value="preview">Preview offer</button><a href="{{ url_for('offers.drive', drive_id=a.drive_id) }}">Back to results and offers</a></div></form>
+{% endblock %}

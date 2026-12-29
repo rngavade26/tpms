@@ -11,6 +11,8 @@ Campus placement portal for students, recruiters and the Training and Placement 
 | Drive application | UC-03 | `app/applications` |
 | Shortlisting | UC-04 | `app/shortlisting` |
 | Interview scheduling | UC-05 | `app/interviews` |
+| Interview results and offer issue | UC-06 | `app/offers` |
+| Offer response | UC-07 | `app/offers` |
 
 `app/approvals` and `app/students` hold the profile, resume and approval steps these services depend on. See [docs/design.md](docs/design.md).
 
