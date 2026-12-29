@@ -48,7 +48,12 @@ def find_conflict(plan, venue, ignore_id=None):
 def preview(drive, round_no, kind, venue, starts_at, duration, interview=None):
     if drive.is_open:
         raise ServiceError("Close the drive before scheduling interviews.")
-    people = [s.application for s in interview.slots] if interview else candidates(drive)
+    # Moving a round sends its candidates back to INTERVIEW_SCHEDULED, which would erase their results.
+    if interview and any(s.application.result for s in interview.slots):
+        raise ServiceError(f"Round {interview.round_no} has recorded results and cannot be rescheduled.")
+    # A candidate who withdrew after accepting another offer gets no new slot.
+    people = ([s.application for s in interview.slots if s.application.status == "INTERVIEW_SCHEDULED"]
+              if interview else candidates(drive))
     if not people:
         raise ServiceError("No shortlisted candidates. Complete the shortlisting first.")
     if kind not in KINDS or not venue.strip() or round_no < 1:

@@ -53,9 +53,9 @@ def create_app(config=None):
     db.init_app(app)
     csrf.init_app(app)
 
-    from . import applications, approvals, auth, drives, interviews, security, shortlisting, students
+    from . import applications, approvals, auth, drives, interviews, offers, security, shortlisting, students
     security.init_app(app)
-    for package in (auth, approvals, students, drives, applications, shortlisting, interviews):
+    for package in (auth, approvals, students, drives, applications, shortlisting, interviews, offers):
         app.register_blueprint(package.bp)
 
     messages = {

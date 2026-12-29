@@ -4,6 +4,6 @@
 {% block body %}
 <h1>My drives</h1><p class="sub">Shortlisting opens when a drive is closed.</p>
 <div class="card"><table><tr><th>Drive</th><th>Role</th><th>Deadline</th><th>Applicants</th><th>Status</th><th></th></tr>
-{% for d in drives %}<tr><td>{{ d.code }}</td><td>{{ d.opening.title }}</td><td>{{ d.deadline.strftime("%d %b %Y") }}</td><td>{{ d.applications|length }}</td><td>{{ m.tag("OPEN" if d.is_open else "CLOSED") }}</td><td><a href="{{ url_for('shortlisting.shortlist', drive_id=d.id) }}">Applicants</a></td></tr>
+{% for d in drives %}<tr><td>{{ d.code }}</td><td>{{ d.opening.title }}</td><td>{{ d.deadline.strftime("%d %b %Y") }}</td><td>{{ d.applications|length }}</td><td>{{ m.tag("OPEN" if d.is_open else "CLOSED") }}</td><td><a href="{{ url_for('shortlisting.shortlist', drive_id=d.id) }}">Applicants</a><br><a href="{{ url_for('offers.drive', drive_id=d.id) }}">Results and offers</a></td></tr>
 {% else %}<tr><td colspan="6">No published drives yet.</td></tr>{% endfor %}</table></div>
 {% endblock %}

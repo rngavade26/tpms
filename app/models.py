@@ -121,6 +121,8 @@ class Application(db.Model):
     drive = db.relationship("PlacementDrive", back_populates="applications")
     resume = db.relationship("Resume")
     slots = db.relationship("InterviewSlot", back_populates="application", order_by="InterviewSlot.starts_at")
+    result = db.relationship("RoundResult", back_populates="application", uselist=False)
+    offer = db.relationship("Offer", back_populates="application", uselist=False)
     __table_args__ = (UniqueConstraint("student_id", "drive_id"),)
 
     @classmethod
@@ -156,6 +158,45 @@ class InterviewSlot(db.Model):
     status = db.Column(db.String(20), nullable=False, default="BOOKED")
     interview = db.relationship("Interview", back_populates="slots")
     application = db.relationship("Application", back_populates="slots")
+
+
+# The final outcome of a candidate's interviews. UC-06 needs it but no use case records it.
+class RoundResult(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(db.ForeignKey("application.id"), nullable=False, unique=True)
+    round_no = db.Column(db.Integer, nullable=False)
+    outcome = db.Column(db.String(20), nullable=False)
+    remarks = db.Column(db.String(300))
+    recorded_at = db.Column(db.DateTime, nullable=False, default=lambda: clock.now())
+    application = db.relationship("Application", back_populates="result")
+
+
+class Offer(db.Model):
+    id = db.Column(db.Integer, primary_key=True)
+    application_id = db.Column(db.ForeignKey("application.id"), nullable=False, unique=True)
+    designation = db.Column(db.String(120), nullable=False)
+    ctc = db.Column(db.Integer, nullable=False)
+    joining_date = db.Column(db.Date, nullable=False)
+    expires_on = db.Column(db.Date, nullable=False)
+    status = db.Column(db.String(20), nullable=False, default="ISSUED")
+    # Goes up at every revision, so the student answers exactly the terms the page showed.
+    version = db.Column(db.Integer, nullable=False, default=1)
+    # Never changes after the first issue, because the reference contains its year.
+    issued_at = db.Column(db.DateTime, nullable=False, default=lambda: clock.now())
+    responded_at = db.Column(db.DateTime)
+    # Deferred so that lists do not load the PDF. Empty only until the new row has an id to print.
+    letter = db.deferred(db.Column(db.LargeBinary))
+    application = db.relationship("Application", back_populates="offer")
+    __table_args__ = (CheckConstraint("ctc > 0"), CheckConstraint("expires_on < joining_date"))
+
+    @property
+    def code(self):
+        return f"OFR-{self.issued_at.year}-{self.id:04d}"
+
+    # Nothing runs at midnight to expire offers, so pages work it out from the date.
+    @property
+    def shown_status(self):
+        return "EXPIRED" if self.status == "ISSUED" and clock.today() > self.expires_on else self.status
 
 
 class Notification(db.Model):

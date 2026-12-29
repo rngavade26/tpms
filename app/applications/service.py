@@ -1,13 +1,15 @@
 from sqlalchemy.exc import IntegrityError
 
 from ..errors import ServiceError
-from ..extensions import db
+from ..extensions import db, lock_for_write
 from ..messages import notify
 from ..models import Application
 from .eligibility import unmet_criteria
 
 
 def apply(student, drive, resume_id):
+    # Accepting an offer at the same moment changes the placement status checked below.
+    lock_for_write()
     existing = Application.query.filter_by(student_id=student.id, drive_id=drive.id).first()
     if existing:
         raise ServiceError(f"You already applied to this drive ({existing.code}).")

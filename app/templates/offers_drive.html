@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Results and offers{% endblock %}
+{% block body %}
+<h1>Results and offers</h1><p class="sub">{{ drive.code }} {{ m.tag(drive.category) }} {{ drive.opening.company.name }}, {{ drive.opening.title }}</p>
+<div class="card"><table><tr><th>Roll no.</th><th>Name</th><th>Status</th><th>Interview result</th><th>Offer</th></tr>
+{% for a in people %}<tr><td>{{ a.student.roll_no }}</td><td>{{ a.student.user.name }}</td><td>{{ m.tag(a.status) }}</td>
+<td>{% if a.result %}{{ m.tag(a.result.outcome) }} Round {{ a.result.round_no }}{% if a.result.remarks %}<br>{{ a.result.remarks }}{% endif %}
+{% elif a.status == "INTERVIEW_SCHEDULED" %}{% set problem = result_problem(a) %}{% if problem %}{{ problem }}{% elif user.role == "RECRUITER" %}
+<form method="post" action="{{ url_for('offers.result', application_id=a.id) }}">{{ m.csrf() }}<select name="outcome" aria-label="Result of {{ a.student.user.name }}">{% for o in outcomes %}<option value="{{ o }}">{{ o|replace("_", " ") }}</option>{% endfor %}</select><input name="remarks" maxlength="300" placeholder="Remarks (optional)" aria-label="Remarks"><button>Save</button></form>
+{% else %}Waiting for the recruiter{% endif %}{% endif %}</td>
+<td>{% if a.offer %}{{ m.tag(a.offer.shown_status) }} <a href="{{ url_for('offers.letter', offer_id=a.offer.id) }}">{{ a.offer.code }}</a><br>{{ a.offer.designation }}, {{ a.offer.ctc|lpa }}<br>Respond by {{ a.offer.expires_on.strftime("%d %b %Y") }}<br>{% endif %}
+{% if user.role == "RECRUITER" and (a.offer or a.status == "SELECTED") and not offer_problem(a) %}<a href="{{ url_for('offers.edit', application_id=a.id) }}">{{ "Revise offer" if a.offer else "Issue offer" }}</a>
+{% elif user.role == "RECRUITER" and a.status == "SELECTED" %}{{ offer_problem(a) }}{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">No candidate has been called for an interview yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

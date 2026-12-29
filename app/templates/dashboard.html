@@ -11,7 +11,7 @@
   <div class="row"><a class="btn" href="{{ url_for('drives.browse') }}">See open drives</a><a class="btn alt" href="{{ url_for('students.profile') }}">Edit profile</a></div>
 {% elif user.role == "RECRUITER" %}
   <h2>{{ user.company.name }} {{ m.tag(user.company.status) }}</h2>
-  <p>Submit a job opening, then shortlist the applicants after the drive closes.</p>
+  <p>Submit a job opening, shortlist the applicants after the drive closes, then record interview results and issue offers from My drives.</p>
   <div class="row"><a class="btn" href="{{ url_for('drives.edit_opening') }}">Post a job opening</a><a class="btn alt" href="{{ url_for('shortlisting.index') }}">My drives</a></div>
 {% else %}
   <h2>Placement cell</h2><p>Verify students and companies, publish drives and schedule interviews.</p>

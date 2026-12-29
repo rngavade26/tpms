@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% macro answer(decision, title, text, style="") %}
+<button type="button" class="{{ style }}" onclick="document.getElementById('{{ decision }}').showModal()">{{ title }}</button>
+<dialog id="{{ decision }}" aria-labelledby="{{ decision }}-title"><form method="post" action="{{ url_for('offers.respond', offer_id=offer.id) }}">{{ m.csrf() }}
+<h2 id="{{ decision }}-title">{{ title }}</h2><p>{{ text }}</p><input type="hidden" name="version" value="{{ offer.version }}"><input type="hidden" name="decision" value="{{ decision }}">
+<label><input type="checkbox" name="confirm" value="yes" required>I have read the terms and confirm my decision.</label>
+<div class="row"><button>{{ title }}</button><button type="button" class="alt" onclick="this.closest('dialog').close()">Cancel</button></div></form></dialog>
+{% endmacro %}
+{% block title %}{{ offer.code }}{% endblock %}
+{% block body %}
+{% set status = offer.shown_status %}
+<div class="card"><h1>{{ "Offer acceptance receipt" if status == "ACCEPTED" else "Employment offer" }}</h1><p class="sub">{{ a.drive.opening.company.name }}, {{ a.drive.code }} {{ m.tag(a.drive.category) }}</p><table>
+<tr><th>Reference</th><td><b>{{ offer.code }}</b></td></tr><tr><th>Student</th><td>{{ a.student.user.name }}, {{ a.student.roll_no }}</td></tr><tr><th>Designation</th><td class="wrap">{{ offer.designation }}</td></tr><tr><th>CTC per year</th><td>INR {{ "{:,}".format(offer.ctc) }} ({{ offer.ctc|lpa }})</td></tr><tr><th>Joining date</th><td>{{ offer.joining_date.strftime("%d %b %Y") }}</td></tr><tr><th>Respond by</th><td>{{ offer.expires_on.strftime("%d %b %Y") }}</td></tr><tr><th>Status</th><td>{{ m.tag(status) }}</td></tr>{% if offer.responded_at %}<tr><th>Responded</th><td>{{ offer.responded_at.strftime("%d %b %Y %H:%M") }}</td></tr>{% endif %}</table>
+<div class="row"><a href="{{ url_for('offers.letter', offer_id=offer.id) }}">Download offer letter (PDF)</a>{% if status == "ACCEPTED" %}<button type="button" onclick="window.print()">Print receipt</button>{% endif %}<a href="{{ url_for('offers.mine') }}">My offers</a></div></div>
+{% if status == "ISSUED" %}<div class="card {{ 'unmet' if blocked }}"><h2>Your response</h2>
+{% if blocked %}<p>You are already placed, so you can accept only DREAM offers.</p>{% endif %}
+<div class="row">{% if not blocked %}{{ answer("accept", "Accept offer", "You will be marked as placed and your other pending REGULAR applications will be withdrawn. This cannot be undone.") }}{% endif %}{{ answer("decline", "Decline offer", "The recruiter will be told that you declined. This cannot be undone.", "alt") }}</div></div>
+{% elif status == "EXPIRED" %}<div class="card unmet"><p>The response deadline has passed, so this offer can no longer be answered. Contact the recruiter if you need a new deadline.</p></div>{% endif %}
+{% endblock %}

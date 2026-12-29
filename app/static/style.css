@@ -37,6 +37,8 @@ td form input { margin:0; width:150px; }
 .flash.success { background:#ecfdf5; border-color:#6ee7b7; color:#065f46; }
 .unmet { background:#fef2f2; border-color:#fca5a5; }
 .unmet li { margin-left:18px; color:#991b1b; }
+dialog { margin:auto; max-width:460px; padding:20px; border:1px solid var(--line); border-radius:8px; }
+dialog::backdrop { background:rgb(10 37 64 / .5); }
 .wrap { overflow-wrap:anywhere; }
 @media (max-width:720px) { .cols { grid-template-columns:1fr; } .card { overflow-x:auto; } }
 @media print { header,.flash,.row { display:none; } body { background:#fff; } }

@@ -88,6 +88,8 @@ def room_taken(venue, day):
         return drive.opening.company.name
     interview = Interview.query.filter(
         db.func.date(Interview.starts_at) == day.isoformat(),
+        # A round loses its slots when every candidate withdraws, and then it no longer needs the room.
+        Interview.slots.any(),
         db.func.lower(Interview.venue) == venue.lower()).first()
     return interview.drive.opening.company.name if interview else None
 

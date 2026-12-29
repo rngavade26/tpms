@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}My offers{% endblock %}
+{% block body %}
+<h1>My offers</h1><p class="sub">Open an offer to read the terms and respond.</p>
+<div class="card"><table><tr><th>Offer</th><th>Company and designation</th><th>CTC</th><th>Joining date</th><th>Respond by</th><th>Status</th></tr>
+{% for o in rows %}<tr><td><a href="{{ url_for('offers.detail', offer_id=o.id) }}">{{ o.code }}</a></td><td>{{ o.application.drive.opening.company.name }}<br>{{ o.designation }}</td><td>{{ o.ctc|lpa }}</td><td>{{ o.joining_date.strftime("%d %b %Y") }}</td><td>{{ o.expires_on.strftime("%d %b %Y") }}</td><td>{{ m.tag(o.shown_status) }}</td></tr>
+{% else %}<tr><td colspan="6">You have no offers yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}
