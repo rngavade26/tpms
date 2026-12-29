@@ -95,7 +95,7 @@ def save_offer(recruiter, application, designation, ctc, joining_date, expires_o
     offer.letter = build_letter(offer)
     notify(application.student.user_id, f"{subject}: {application.drive.opening.company.name}",
            f"{offer.code}, {offer.designation}. Respond in My offers by {offer.expires_on:%d %b %Y}.")
-    # A revision overwrites the row and the letter, so the log keeps the terms of every version.
+    # A revision overwrites the row and the letter, so the log keeps the pay and dates of every version.
     audit(recruiter.id, f"{subject} {offer.code} version {offer.version}: INR {offer.ctc:,}, "
                         f"joining {offer.joining_date}, respond by {offer.expires_on}")
     db.session.commit()
