@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block body %}
+<div class="card"><h1>{{ code }}: {{ title }}</h1><p class="sub">{{ text }}</p><a class="btn" href="{{ url_for('auth.home') }}">Go to dashboard</a></div>
+{% endblock %}

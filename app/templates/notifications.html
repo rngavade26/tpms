@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}{{ title }}{% endblock %}
+{% block body %}
+<h1>{{ title }}</h1><p class="sub">Newest first.</p>
+<div class="card"><table><tr><th>To</th><th>Subject</th><th>Message</th><th>Time</th></tr>
+{% for n in rows %}<tr><td>{{ n.user.email }}</td><td>{{ n.subject }}</td><td class="wrap">{{ n.body|urlize }}</td><td>{{ n.created_at.strftime("%d %b %H:%M") }}</td></tr>
+{% else %}<tr><td colspan="4">No messages yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

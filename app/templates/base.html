@@ -1,0 +1,39 @@
+{% import "_macros.html" as m with context %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}{% endblock %} | TPMS</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+<header>
+  <strong>Training and Placement Management System</strong>
+  <nav>
+  {% if user %}
+    <a href="{{ url_for('auth.home') }}">Dashboard</a>
+    {% if user.role == "STUDENT" %}
+    <a href="{{ url_for('students.profile') }}">Profile</a>
+    <a href="{{ url_for('drives.browse') }}">Placement drives</a>
+    <a href="{{ url_for('applications.mine') }}">My applications</a>
+    {% elif user.role == "RECRUITER" %}
+    <a href="{{ url_for('drives.my_openings') }}">Job openings</a>
+    <a href="{{ url_for('shortlisting.index') }}">My drives</a>
+    {% elif user.role == "TPO" %}
+    <a href="{{ url_for('approvals.index') }}">Approvals</a>
+    <a href="{{ url_for('drives.manage') }}">Placement drives</a>
+    {% endif %}
+    <a href="{{ url_for('auth.notifications') }}">Notifications</a>
+  {% endif %}
+  </nav>
+  {% if user %}
+  <div class="who"><b>{{ user.name }}</b>{{ user.role }}</div>
+  <form method="post" action="{{ url_for('auth.logout') }}">{{ m.csrf() }}<button class="alt">Log out</button></form>
+  {% endif %}
+</header>
+<main class="{% block width %}{% endblock %}">
+  {% for kind, text in get_flashed_messages(with_categories=true) %}<div class="flash {{ kind }}" role="alert">{{ text }}</div>{% endfor %}
+  {% block body %}{% endblock %}
+</main>
+</body>
+</html>

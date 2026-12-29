@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Dashboard{% endblock %}
+{% block body %}
+<h1>Welcome, {{ user.name }}</h1><p class="sub">You are logged in as {{ user.role }}.</p>
+<div class="card">
+{% if user.role == "STUDENT" %}
+  <h2>Profile {{ m.tag(user.profile.status) }} Placement {{ m.tag(user.profile.placement_status) }}</h2>
+  {% if user.profile.reject_reason %}<p>Reason: {{ user.profile.reject_reason }}</p>{% endif %}
+  <p>Complete your profile and upload a resume. After the TPO verifies it you can apply to drives.</p>
+  <div class="row"><a class="btn" href="{{ url_for('drives.browse') }}">See open drives</a><a class="btn alt" href="{{ url_for('students.profile') }}">Edit profile</a></div>
+{% elif user.role == "RECRUITER" %}
+  <h2>{{ user.company.name }} {{ m.tag(user.company.status) }}</h2>
+  <p>Submit a job opening, then shortlist the applicants after the drive closes.</p>
+  <div class="row"><a class="btn" href="{{ url_for('drives.edit_opening') }}">Post a job opening</a><a class="btn alt" href="{{ url_for('shortlisting.index') }}">My drives</a></div>
+{% else %}
+  <h2>Placement cell</h2><p>Verify students and companies, publish drives and schedule interviews.</p>
+  <div class="row"><a class="btn" href="{{ url_for('approvals.index') }}">Approvals</a><a class="btn alt" href="{{ url_for('drives.manage') }}">Placement drives</a></div>
+{% endif %}
+</div>
+{% endblock %}

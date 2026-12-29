@@ -1,0 +1,10 @@
+{% macro csrf() %}<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">{% endmacro %}
+{% macro field(name, label, type="text", value="") %}
+<label>{{ label }}<input name="{{ name }}" type="{{ type }}" required
+  {%- if type != "password" %} value="{{ request.form.get(name, value if value is not none else '') }}"{% endif %} {{ kwargs|xmlattr }}></label>
+{% endmacro %}
+{% macro choose(name, label, options, value="") %}
+<label>{{ label }}<select name="{{ name }}">{% for o in options %}
+  <option {{ "selected" if o == request.form.get(name, value) }}>{{ o }}</option>{% endfor %}</select></label>
+{% endmacro %}
+{% macro tag(text) %}<span class="tag">{{ text|replace("_", " ") }}</span>{% endmacro %}
