@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}My applications{% endblock %}
+{% block body %}
+<h1>My applications</h1><p class="sub">Status of every drive you applied to.</p>
+<div class="card"><table><tr><th>Application</th><th>Company and role</th><th>Applied on</th><th>Status</th><th>Interview</th></tr>
+{% for a in rows %}<tr><td><a href="{{ url_for('applications.slip', application_id=a.id) }}">{{ a.code }}</a></td><td>{{ a.drive.opening.company.name }}<br>{{ a.drive.opening.title }}</td><td>{{ a.applied_at.strftime("%d %b %Y") }}</td><td>{{ m.tag(a.status) }}</td><td>{% for s in a.slots %}Round {{ s.interview.round_no }}: {{ s.starts_at.strftime("%d %b %Y %H:%M") }}, {{ s.interview.venue }}<br>{% endfor %}</td></tr>
+{% else %}<tr><td colspan="5">You have not applied to any drive.</td></tr>{% endfor %}</table></div>
+{% endblock %}

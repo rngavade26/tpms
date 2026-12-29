@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Apply{% endblock %}
+{% block body %}
+<h1>Apply to {{ drive.opening.company.name }}</h1><p class="sub">{{ drive.opening.title }}, {{ drive.code }}. Check your details before you submit.</p>
+<form class="cols" method="post">{{ m.csrf() }}<div class="card"><h2>Your details</h2><table><tr><th>Name</th><td>{{ user.name }}</td></tr><tr><th>Roll number</th><td>{{ profile.roll_no }}</td></tr><tr><th>Department</th><td>{{ profile.department }}</td></tr><tr><th>CGPA</th><td>{{ profile.cgpa }}</td></tr><tr><th>Backlogs</th><td>{{ profile.backlogs }}</td></tr></table></div>
+<div class="card"><h2>Resume to send</h2><table>{% for r in profile.resumes %}<tr><td><label><input type="radio" name="resume_id" value="{{ r.id }}" {{ "checked" if r.is_default }}>{{ r.title }}</label></td><td>{% if r.is_default %}{{ m.tag("DEFAULT") }}{% endif %}</td></tr>{% else %}<tr><td>Upload a resume in your <a href="{{ url_for('students.profile') }}">profile</a> first.</td></tr>{% endfor %}</table>
+{% if profile.resumes %}<div class="row"><button>Submit application</button></div>{% endif %}</div></form>
+{% endblock %}
