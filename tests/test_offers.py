@@ -1,4 +1,5 @@
 # Acceptance tests for UC-06 Issue Offer and UC-07 Respond to Offer. AC numbers are from docs/agents/01-plan.md.
+import html
 import re
 import threading
 import time
@@ -12,6 +13,7 @@ from sqlalchemy import inspect
 
 from app import clock, create_app
 from app.applications import service as applications
+from app.drives import service as drives
 from app.errors import ServiceError
 from app.extensions import db
 from app.interviews import service as interviews
@@ -255,7 +257,7 @@ def test_ac11_any_name_gives_a_letter(make, name):
     row = make.application(make.drive(status="CLOSED"), status="SELECTED")
     row.student.user.name = row.drive.opening.company.name = name
     db.session.commit()
-    offer = service.save_offer(row.drive.opening.recruiter, row, name, 100, day(9), day(3), 0)
+    offer = service.save_offer(row.drive.opening.recruiter, row, "Engineer", 100, day(9), day(3), 0)
     assert offer.letter.startswith(b"%PDF-") and row.student.roll_no in letter_text(offer.letter)
 
 
@@ -628,3 +630,159 @@ def test_new_forms_are_refused_without_a_csrf_token(make, app, login):
     assert student.post(f"/offers/{offer.id}/respond", data={"decision": "accept", "version": "1", "confirm": "yes"}).status_code == 400
     assert recruiter.post(f"/recruiter/applications/{waiting.id}/result", data={"outcome": "SELECTED"}).status_code == 400
     assert offer.status == "ISSUED" and waiting.status == "INTERVIEW_SCHEDULED"
+
+
+# ---------- after the review; R numbers are from docs/agents/05-review.md ----------
+
+def audits():
+    return [(e.actor_id, e.action) for e in AuditLog.query.order_by(AuditLog.id)]
+
+
+@pytest.mark.parametrize("typed,printed", [
+    ("Engineer \u2013 R&D", "Engineer - R&D"), ("Engineer \u2014 R&D", "Engineer - R&D"),
+    ("\u201cLead\u201d Engineer\u2019s Aide", "\"Lead\" Engineer's Aide"), ("Caf\u00e9 Manager", "Caf\u00e9 Manager"),
+    ("Engineer {nb}", "Engineer {nb}")])
+def test_r1_preview_offer_and_letter_show_the_same_designation(make, login, typed, printed):
+    row = make.application(make.drive(status="CLOSED"), status="SELECTED")
+    client, url = login(row.drive.opening.recruiter), f"/recruiter/applications/{row.id}/offer"
+    page = client.post(url, data=terms(action="preview", designation=typed)).get_data(as_text=True)
+    assert printed in html.unescape(page)
+    client.post(url, data=terms(designation=typed))
+    offer = Offer.query.one()
+    assert offer.designation == printed and printed in letter_text(offer.letter)
+
+
+@pytest.mark.parametrize("action", ["preview", "confirm"])
+@pytest.mark.parametrize("designation", ["\u0905\u092d\u093f\u092f\u0902\u0924\u093e", "Engineer \U0001f393", "Engineer\u200b",
+                                         "Engineer\x07", "Soft\u00adware Engineer"])
+def test_r1_designation_that_cannot_be_printed_is_refused(make, login, action, designation):
+    row = make.application(make.drive(status="CLOSED"), status="SELECTED")
+    page = login(row.drive.opening.recruiter).post(f"/recruiter/applications/{row.id}/offer",
+                                                    data=terms(action=action, designation=designation))
+    text = page.get_data(as_text=True)
+    assert "Designation has characters" in text and "Confirm and send offer" not in text
+    assert Offer.query.count() == Notification.query.count() == 0 and row.status == "SELECTED"
+
+
+def test_r6_spaces_and_line_breaks_in_the_designation_are_cleaned(make):
+    offer = issued(make, designation="  Data \r\n\t Engineer\u00a0 II ")
+    assert offer.designation == "Data Engineer II" and "Data Engineer II" in letter_text(offer.letter)
+
+
+def test_r2_r4_result_and_every_version_of_the_terms_are_in_the_audit_log(make):
+    row = interviewed(make)
+    recruiter = row.drive.opening.recruiter
+    service.record_result(recruiter, row, "SELECTED")
+    offer = service.save_offer(recruiter, row, "Engineer", 1200000, day(60), day(7), 0)
+    service.save_offer(recruiter, row, "Engineer", 1800000, day(90), day(9), 1)
+    db.session.rollback()
+    result, issue, revision = audits()
+    assert {result[0], issue[0], revision[0]} == {recruiter.id}
+    assert "SELECTED" in result[1] and row.code in result[1]
+    for text, version, ctc, joining, deadline in ((issue[1], 1, "1,200,000", day(60), day(7)),
+                                                  (revision[1], 2, "1,800,000", day(90), day(9))):
+        for part in (offer.code, f"version {version}", ctc, str(joining), str(deadline)):
+            assert part in text, (part, text)
+    assert "Revised" in revision[1] and "Revised" not in issue[1]
+
+
+@pytest.mark.parametrize("decision,status", [("accept", "ACCEPTED"), ("decline", "DECLINED")])
+def test_r2_r4_response_is_in_the_audit_log_with_its_version(make, decision, status):
+    offer = issued(make)
+    student = offer.application.student
+    service.save_offer(offer.application.drive.opening.recruiter, offer.application, "Lead", 5, day(60), day(7), 1)
+    service.respond(student, offer, decision, 2, True)
+    db.session.rollback()
+    actor, text = audits()[-1]
+    assert actor == student.user_id and all(part in text for part in (offer.code, "version 2", status))
+
+
+def test_r4_expiry_is_in_the_audit_log(make, monkeypatch):
+    offer = issued(make)
+    move_clock(monkeypatch, 8)
+    with pytest.raises(ServiceError, match="expired"):
+        accept(offer)
+    db.session.rollback()
+    actor, text = audits()[-1]
+    assert actor == offer.application.student.user_id and offer.code in text and "EXPIRED" in text
+
+
+def test_r3_r4_every_automatic_withdrawal_is_in_the_audit_log(make):
+    student = make.student()
+    accepted, other = issued(make, student), issued(make, student)
+    applied = make.application(make.drive(), student)
+    kept = make.application(make.drive(category="DREAM"), student)
+    accept(accepted)
+    db.session.rollback()
+    log = [(actor, text) for actor, text in audits() if "WITHDRAWN" in text]
+    assert len(log) == 2 and {actor for actor, _ in log} == {student.user_id}
+    for row in (other.application, applied):
+        text, = [t for _, t in log if row.code in t]
+        assert accepted.code in text and (other.code in text) == (row is other.application)
+    assert not any(kept.code in t for _, t in log)
+
+
+def test_r5_new_drive_can_use_the_room_after_the_only_candidate_withdrew(make):
+    student, tpo = make.student(), make.user("TPO")
+    offer = issued(make, student)
+    slot(make, make.application(make.drive(status="CLOSED"), student, "INTERVIEW_SCHEDULED"), NOW + timedelta(days=6))
+    opening = make.opening(status="SUBMITTED")
+    details = (tpo, opening, "REGULAR", day(6), day(2), "On campus", "Lab 1")
+    with pytest.raises(ServiceError, match="already booked"):
+        drives.publish(*details)
+    accept(offer)
+    assert drives.publish(*details).venue == "Lab 1"
+
+
+def test_r6_two_results_at_once_give_one(make, race):
+    row_id = interviewed(make).id
+    db.session.remove()
+
+    def save(outcome):
+        a = db.session.get(Application, row_id)
+        service.record_result(a.drive.opening.recruiter, a, outcome)
+    assert race(service, "result_problem", lambda: save("SELECTED"), lambda: save("NOT_SELECTED")) == ["refused", "saved"]
+    assert RoundResult.query.one().outcome == db.session.get(Application, row_id).status
+    assert Notification.query.count() == AuditLog.query.count() == 1
+
+
+def test_r6_placed_student_can_still_decline_a_regular_offer(make, login):
+    offer = issued(make)
+    student = offer.application.student
+    student.placement_status = "PLACED"
+    db.session.commit()
+    client = login(student.user)
+    assert 'value="decline"' in client.get(f"/offers/{offer.id}").get_data(as_text=True)
+    answer(client, offer, decision="decline")
+    assert offer.status == offer.application.status == "DECLINED" and student.placement_status == "PLACED"
+
+
+def test_r7_page_leaves_out_students_who_withdrew_before_any_interview(make, login):
+    drive = make.drive(status="CLOSED")
+    never = make.application(drive, status="WITHDRAWN")
+    client = login(drive.opening.recruiter)
+
+    def page():
+        return client.get(f"/drives/{drive.id}/offers").get_data(as_text=True)
+    assert never.student.user.name not in page() and "No candidate has been called" in page()
+    called, judged, offered = [make.application(drive, status="WITHDRAWN") for _ in range(3)]
+    slot(make, called, NOW - timedelta(days=1))
+    make.add(RoundResult(application=judged, round_no=1, outcome="SELECTED"))
+    make.add(Offer(application=offered, designation="E", ctc=1, joining_date=day(9), expires_on=day(3), status="WITHDRAWN"))
+    db.session.expire_all()
+    text = page()
+    assert [f"<td>{a.student.roll_no}</td>" in text for a in (never, called, judged, offered)] == [False, True, True, True]
+
+
+@pytest.mark.parametrize("started", [False, True])
+def test_r8_moving_a_round_without_candidates_names_the_real_reason(make, monkeypatch, started):
+    drive, student = make.drive(status="CLOSED"), make.student()
+    make.application(drive, student, "SHORTLISTED")
+    round_ = interviews.schedule(drive, 1, "HR", "Lab 1", NOW + timedelta(days=1), 30)
+    if started:
+        monkeypatch.setattr(clock, "now", lambda: NOW + timedelta(days=1, minutes=5))
+    accept(issued(make, student))
+    with pytest.raises(ServiceError, match="have withdrawn"):
+        interviews.schedule(drive, 1, "HR", "Lab 1", NOW + timedelta(days=3), 30, round_)
+    with pytest.raises(ServiceError, match="Complete the shortlisting first"):
+        interviews.schedule(drive, 2, "HR", "Lab 1", NOW + timedelta(days=3), 30)

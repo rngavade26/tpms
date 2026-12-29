@@ -55,3 +55,31 @@ None found.
 Observation, not a defect against the plan: when several terms are invalid at once, the form names only the first one. UC-06 E2 speaks of "invalid fields".
 
 VERDICT: PASS
+
+## 4. Round 2
+
+Input: findings R1 to R8 in `docs/agents/05-review.md`, the fixes in section 5 of `docs/agents/02-development.md` and the code at `f6370b0`. The new tests are in `tests/test_offers.py`; their names start with the number of the finding.
+
+| Finding | What the tests check | Result |
+|---|---|---|
+| R1 | Long dashes, curly quotes, `é` and `{nb}`: preview, offer and letter show the same designation. Devanagari, emoji, zero-width space, control character and soft hyphen are refused in the preview and when sending, and nothing is saved | Pass |
+| R2, R4 | Audit entries of the result, the issue and the revision, with the CTC, dates and version of each. Accept and decline entries with the version. Entry for the expiry | Pass |
+| R3, R4 | One entry for each withdrawn application, with its offer if there is one; none for a DREAM application that stays | Pass |
+| R5 | A drive is refused while the room is booked and published there after the only candidate withdrew | Pass |
+| R6 | Two results at the same moment give one result and one notice; spaces and line breaks in the designation are cleaned; a placed student can decline a REGULAR offer | Pass |
+| R7 | Student who withdrew before any interview is left out; withdrawn students with a slot, a result or an offer stay | Pass |
+| R8 | Moving a round whose candidates have all withdrawn gives its own message, before and after the slot started; a new round keeps the shortlisting message | Pass |
+
+`test_ac11_any_name_gives_a_letter` now uses a plain designation. It still checks unusual student and company names.
+
+**Do the new tests notice a missing rule?** In a copy of the repository in the temp folder, 20 single changes were made, each removing one rule or one part of a rule of R1 to R8. The new tests were run after each change, and at least one failed every time. Each of the 12 new test functions failed for at least one change; the `é` case only guards against refusing too much.
+
+**Full suite**, `python -m pytest -q -p no:xdist`: 217 passed, 0 failed, in 29 seconds. 27 test cases are new since round 1.
+
+Not checked: the same points as in section 2 (real browser, look of the letter, response time under load).
+
+**Defects:** none found.
+
+Observation, not a defect against the finding: the issue and revise audit entries do not hold the designation, although the comment in `save_offer` says that the log keeps the terms of every version. After a revision the old designation cannot be found any more. R2 asked only for the CTC, joining date and deadline.
+
+VERDICT: PASS
