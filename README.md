@@ -2,8 +2,6 @@
 
 Campus placement portal for students, recruiters and the Training and Placement Officer (TPO). Built with Flask, SQLAlchemy and Jinja for the Software Engineering Laboratory.
 
-Rucha Narendra Gavade, 262051017
-
 ## Services
 
 | Service | Use case | Package |
