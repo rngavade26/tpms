@@ -32,3 +32,28 @@ Can wait:
 - **Not checked:** the pages, dialogs and the look of the PDF in a real browser or viewer, and response times under load.
 
 VERDICT: CHANGES REQUESTED
+
+## 3. Round 2
+
+Input: `git diff b163f9d HEAD` at `820b0f9`. No application code or test was changed.
+
+| Finding | State | Evidence |
+|---|---|---|
+| R1 | Resolved | Preview and save use the same cleaned designation. Each character from 1 to 255 was tried inside a designation: it was either refused or printed in the letter exactly as in the preview |
+| R2, R3 | Resolved | The entries hold the CTC, dates and version, and there is one for each withdrawn application. They are saved in the same transaction as the change |
+| R4, R5, R6 | Resolved | The new tests fail when the rule is removed, see below |
+| R7 | Resolved | Only WITHDRAWN applications without a slot, result or offer are left out. See N1 |
+| R8 | Resolved | Moving a round without remaining candidates has its own message; a new round keeps the old one |
+
+New findings, both can wait:
+
+| # | Severity | Where | Finding | Suggested fix |
+|---|---|---|---|---|
+| N1 | Info | `app/offers/routes.py:38`; `offers_drive.html:15` | A student who was called but withdrew before the interview has lost the slot, so is left out too. If nobody else was called, the page says "No candidate has been called for an interview yet" | Word the empty page as "No candidates to show" |
+| N2 | Info | `app/offers/service.py:99` | After a revision the old designation cannot be found in the audit log. The code comment and `docs/design.md` say correctly what is kept | Add the designation to the entry if it is ever needed |
+
+- **Tests:** the full suite passes in a copy (217). As a sample, 14 single changes to the rules of R1 to R8 were made in the copy, and `tests/test_offers.py` noticed all 14.
+- **Code and documents:** no new defect. README, `docs/design.md` and the reports of the fix round match the code. R9 and S4 stay accepted.
+- **Not checked:** the same points as in section 2.
+
+VERDICT: APPROVED
