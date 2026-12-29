@@ -12,6 +12,8 @@ def build_letter(offer):
     application = offer.application
     student, opening = application.student, application.drive.opening
     pdf = FPDF()
+    # Otherwise the text {nb} would be printed as the number of pages.
+    pdf.alias_nb_pages(None)
     pdf.set_margin(20)
     pdf.add_page()
 

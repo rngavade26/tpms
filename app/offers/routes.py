@@ -33,7 +33,9 @@ def drive(drive_id):
     row = db.get_or_404(PlacementDrive, drive_id)
     if g.user.role == RECRUITER and row.opening.recruiter_id != g.user.id:
         abort(404)
-    people = [a for a in row.applications if a.status not in ("APPLIED", "SHORTLISTED", "NOT_SHORTLISTED")]
+    people = [a for a in row.applications if a.status not in ("APPLIED", "SHORTLISTED", "NOT_SHORTLISTED")
+              # Leaves out students who withdrew before any interview.
+              and (a.status != "WITHDRAWN" or a.slots or a.result or a.offer)]
     return render_template("offers_drive.html", drive=row, people=people, outcomes=service.OUTCOMES,
                            result_problem=service.result_problem, offer_problem=service.offer_problem)
 

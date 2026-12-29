@@ -55,3 +55,21 @@ Effect of the plan worth knowing: `near_date` limits the joining date to 366 day
 - Temporary developer checks, not added to the repository: the full flow over HTTP from interview result to acceptance, expiry and re-issue, and two acceptances at the same moment (one accepted, one refused). All passed.
 - A database created with the Lab 1 code was opened with the new code: the two tables were added and the data was kept.
 - Not checked: the pages in a real browser, including the confirmation dialogs. AC-19 (failure while saving) was not exercised. Acceptance tests are left to the Test Agent.
+
+## 5. Fix round 1
+
+Input: `docs/agents/05-review.md`.
+
+| Finding | Fix |
+|---|---|
+| R1 (S3) | `check_terms` turns long dashes and curly quotes into plain ones, before the preview, and refuses a designation that still has non-printable characters or characters outside Latin-1. `build_letter` turns off the `{nb}` placeholder. Names keep the `?` rule of G13 |
+| R2 (S2) | The issue and revise entries hold the CTC, joining date and deadline. The response entry holds the version |
+| R3 (S1) | `withdraw_others` writes one audit entry for each withdrawn application, with its offer if there is one |
+| R7 | The page "Results and offers" leaves out WITHDRAWN applications without a slot, result or offer |
+| R8 | Rescheduling a round whose candidates have all withdrawn has its own message |
+
+R4, R5 and R6 are test gaps for the Test Agent. R9 is accepted.
+
+For the Test Agent: `test_ac11_any_name_gives_a_letter` uses the name as the designation too, which R1 now refuses for characters outside Latin-1. It needs a plain designation. The test was not changed.
+
+Test result: 188 passed, 2 failed. The failures are the Devanagari and emoji cases of that test. A temporary script, not added to the repository, also confirmed R1, R7 and R8. It ran the code of R2 and R3 but did not check the audit text, which R4 covers.

@@ -54,6 +54,8 @@ def preview(drive, round_no, kind, venue, starts_at, duration, interview=None):
     # A candidate who withdrew after accepting another offer gets no new slot.
     people = ([s.application for s in interview.slots if s.application.status == "INTERVIEW_SCHEDULED"]
               if interview else candidates(drive))
+    if interview and not people:
+        raise ServiceError(f"All candidates of round {interview.round_no} have withdrawn, so it cannot be rescheduled.")
     if not people:
         raise ServiceError("No shortlisted candidates. Complete the shortlisting first.")
     if kind not in KINDS or not venue.strip() or round_no < 1:
