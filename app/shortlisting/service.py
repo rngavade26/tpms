@@ -1,6 +1,7 @@
 from ..errors import ServiceError
 from ..extensions import db
-from ..models import Application, Notification
+from ..messages import notify
+from ..models import Application
 
 
 def pending_applications(drive):
@@ -28,7 +29,6 @@ def confirm(drive, selected_ids):
     for a in applications:
         a.status = "SHORTLISTED" if a.id in selected else "NOT_SHORTLISTED"
         text = "You are shortlisted for interviews." if a.id in selected else "You are not shortlisted this time."
-        db.session.add(Notification(user_id=a.student.user_id,
-                                    subject=f"Shortlist result: {drive.opening.company.name}", body=text))
+        notify(a.student.user_id, f"Shortlist result: {drive.opening.company.name}", text)
     db.session.commit()
     return len(selected), len(applications) - len(selected)

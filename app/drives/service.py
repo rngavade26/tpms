@@ -5,7 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from .. import clock
 from ..errors import ServiceError
 from ..extensions import db
-from ..models import DEPARTMENTS, AuditLog, JobOpening, Notification, PlacementDrive, StudentProfile
+from ..messages import audit, notify
+from ..models import DEPARTMENTS, JobOpening, PlacementDrive, StudentProfile
 
 NOTICE_DAYS = 3
 CATEGORIES = ["REGULAR", "DREAM"]
@@ -42,8 +43,7 @@ def request_revision(tpo, opening, note):
     if not note.strip():
         raise ServiceError("Tell the recruiter what to change.")
     opening.status, opening.revision_note = "REVISION", note.strip()[:300]
-    db.session.add(Notification(user_id=opening.recruiter_id, subject=f"Revise proposal: {opening.title}",
-                                body=opening.revision_note))
+    notify(opening.recruiter_id, f"Revise proposal: {opening.title}", opening.revision_note)
     db.session.commit()
 
 
@@ -68,10 +68,8 @@ def publish(tpo, opening, category, drive_date, deadline, mode, venue):
     opening.status = "ACCEPTED"
     db.session.add(drive)
     for student in matching_students(opening):
-        db.session.add(Notification(user_id=student.user_id,
-                                    subject=f"New drive: {opening.company.name}",
-                                    body=f"{opening.title}. Apply by {deadline:%d %b %Y}."))
-    db.session.add(AuditLog(actor_id=tpo.id, action=f"Published drive for {opening.company.name}"))
+        notify(student.user_id, f"New drive: {opening.company.name}", f"{opening.title}. Apply by {deadline:%d %b %Y}.")
+    audit(tpo.id, f"Published drive for {opening.company.name}")
     try:
         db.session.commit()
     except IntegrityError:
@@ -92,5 +90,5 @@ def close(tpo, drive):
     if drive.status != "OPEN":
         raise ServiceError("This drive is already closed.")
     drive.status = "CLOSED"
-    db.session.add(AuditLog(actor_id=tpo.id, action=f"Closed drive {drive.code}"))
+    audit(tpo.id, f"Closed drive {drive.code}")
     db.session.commit()

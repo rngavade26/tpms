@@ -1,7 +1,7 @@
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request,
                    session, url_for)
 
-from ..errors import ServiceError
+from ..errors import ServiceError, show_errors
 from ..models import Notification
 from ..security import role_required
 from . import service
@@ -24,15 +24,13 @@ def home():
 def register():
     if request.method == "POST":
         f = request.form
-        try:
+        with show_errors():
             if f.get("password") != f.get("confirm"):
                 raise ServiceError("The two passwords do not match.")
             service.register_student(f.get("name", ""), f.get("roll_no", ""), f.get("email", ""),
                                      f.get("password", ""), activation_link)
             flash("Account created. Open the activation link sent to your institute email.", "success")
             return redirect(url_for("auth.login"))
-        except ServiceError as e:
-            flash(str(e), "error")
     return render_template("register.html")
 
 
@@ -40,25 +38,21 @@ def register():
 def register_recruiter():
     if request.method == "POST":
         f = request.form
-        try:
+        with show_errors():
             if f.get("password") != f.get("confirm"):
                 raise ServiceError("The two passwords do not match.")
             service.register_recruiter(f.get("name", ""), f.get("email", ""), f.get("password", ""),
                                        f.get("company", ""), f.get("industry", ""))
             flash("Company registered. You can log in after the TPO approves it.", "success")
             return redirect(url_for("auth.login"))
-        except ServiceError as e:
-            flash(str(e), "error")
     return render_template("register_recruiter.html")
 
 
 @bp.get("/activate/<token>")
 def activate(token):
-    try:
+    with show_errors():
         service.activate(token)
         flash("Email verified. Your account is active.", "success")
-    except ServiceError as e:
-        flash(str(e), "error")
     return redirect(url_for("auth.login"))
 
 
@@ -73,13 +67,11 @@ def resend():
 @bp.route("/login", methods=["GET", "POST"])
 def login():
     if request.method == "POST":
-        try:
+        with show_errors():
             user = service.login(request.form.get("email", ""), request.form.get("password", ""))
             session.clear()
             session["user_id"] = user.id
             return redirect(url_for("auth.home"))
-        except ServiceError as e:
-            flash(str(e), "error")
     return render_template("login.html")
 
 

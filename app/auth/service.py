@@ -10,8 +10,8 @@ from werkzeug.security import check_password_hash, generate_password_hash
 from .. import clock
 from ..errors import ServiceError
 from ..extensions import db
-from ..models import (RECRUITER, STUDENT, ActivationToken, AuditLog, Company, Notification,
-                      StudentProfile, User)
+from ..messages import audit, notify
+from ..models import (RECRUITER, STUDENT, ActivationToken, Company, StudentProfile, User)
 
 TOKEN_LIFE = timedelta(hours=24)
 MAX_FAILED_LOGINS = 5
@@ -60,8 +60,7 @@ def send_activation(user, make_link):
     token = secrets.token_urlsafe(32)
     db.session.add(ActivationToken(user_id=user.id, token_hash=hash_token(token),
                                    expires_at=clock.now() + TOKEN_LIFE))
-    db.session.add(Notification(user_id=user.id, subject="Activate your TPMS account",
-                                body=f"Open this link within 24 hours: {make_link(token)}"))
+    notify(user.id, "Activate your TPMS account", f"Open this link within 24 hours: {make_link(token)}")
 
 
 def hash_token(token):
@@ -113,7 +112,7 @@ def login(email, password):
         user.failed_logins += 1
         if user.failed_logins >= MAX_FAILED_LOGINS:
             user.failed_logins, user.locked_until = 0, now + LOCK_TIME
-            db.session.add(AuditLog(actor_id=user.id, action="Account locked after 5 wrong passwords"))
+            audit(user.id, "Account locked after 5 wrong passwords")
             db.session.commit()
             raise ServiceError("Account locked after 5 wrong passwords. Try again after 15 minutes.")
         db.session.commit()

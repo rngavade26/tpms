@@ -1,6 +1,6 @@
 from flask import Blueprint, flash, g, redirect, render_template, request, url_for
 
-from ..errors import ServiceError
+from ..errors import show_errors
 from ..extensions import db
 from ..models import TPO, Company, StudentProfile
 from ..security import role_required
@@ -21,12 +21,10 @@ def index():
 @role_required(TPO)
 def student(profile_id):
     profile = db.get_or_404(StudentProfile, profile_id)
-    try:
+    with show_errors():
         service.review_student(g.user, profile, request.form.get("decision") == "approve",
                                request.form.get("reason", ""))
         flash(f"{profile.user.name}: {profile.status}", "success")
-    except ServiceError as e:
-        flash(str(e), "error")
     return redirect(url_for("approvals.index"))
 
 
@@ -34,9 +32,7 @@ def student(profile_id):
 @role_required(TPO)
 def company(company_id):
     row = db.get_or_404(Company, company_id)
-    try:
+    with show_errors():
         service.review_company(g.user, row, request.form.get("decision") == "approve")
         flash(f"{row.name}: {row.status}", "success")
-    except ServiceError as e:
-        flash(str(e), "error")
     return redirect(url_for("approvals.index"))

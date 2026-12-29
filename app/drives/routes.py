@@ -3,7 +3,7 @@ from datetime import date
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from ..applications.eligibility import unmet_criteria
-from ..errors import ServiceError
+from ..errors import ServiceError, show_errors
 from ..extensions import db
 from ..models import (DEPARTMENTS, RECRUITER, STUDENT, TPO, Application, JobOpening, PlacementDrive)
 from ..security import role_required
@@ -41,12 +41,10 @@ def edit_opening(opening_id=None):
         if opening.recruiter_id != g.user.id:
             abort(404)
     if request.method == "POST":
-        try:
+        with show_errors():
             service.save_opening(g.user, opening_form(request.form), opening)
             flash("Proposal submitted to the Training and Placement Cell.", "success")
             return redirect(url_for("drives.my_openings"))
-        except ServiceError as e:
-            flash(str(e), "error")
     return render_template("opening_form.html", opening=opening, departments=DEPARTMENTS)
 
 
@@ -64,7 +62,7 @@ def review(opening_id):
     opening = db.get_or_404(JobOpening, opening_id)
     if request.method == "POST":
         f = request.form
-        try:
+        with show_errors():
             if f.get("action") == "revise":
                 service.request_revision(g.user, opening, f.get("note", ""))
                 flash("Proposal sent back to the recruiter.", "success")
@@ -78,8 +76,6 @@ def review(opening_id):
                                         f.get("mode"), f.get("venue", ""))
                 flash(f"Drive {drive.code} published. Eligible students were notified.", "success")
             return redirect(url_for("drives.manage"))
-        except ServiceError as e:
-            flash(str(e), "error")
     return render_template("review_opening.html", opening=opening,
                            categories=service.CATEGORIES, modes=service.MODES)
 
@@ -87,11 +83,9 @@ def review(opening_id):
 @bp.post("/tpo/drives/<int:drive_id>/close")
 @role_required(TPO)
 def close(drive_id):
-    try:
+    with show_errors():
         service.close(g.user, db.get_or_404(PlacementDrive, drive_id))
         flash("Drive closed. The recruiter can shortlist now.", "success")
-    except ServiceError as e:
-        flash(str(e), "error")
     return redirect(url_for("drives.manage"))
 
 

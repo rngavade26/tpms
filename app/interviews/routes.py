@@ -2,7 +2,7 @@ from datetime import datetime
 
 from flask import Blueprint, abort, flash, redirect, render_template, request, url_for
 
-from ..errors import ServiceError
+from ..errors import ServiceError, show_errors
 from ..extensions import db
 from ..models import TPO, Interview, PlacementDrive
 from ..security import role_required
@@ -22,7 +22,7 @@ def schedule(drive_id, interview_id=None):
     plan = None
     if request.method == "POST":
         f = request.form
-        try:
+        with show_errors():
             try:
                 starts_at = datetime.fromisoformat(f"{f.get('date', '')}T{f.get('time', '')}")
                 round_no, duration = int(f.get("round_no", "")), int(f.get("duration", ""))
@@ -34,7 +34,5 @@ def schedule(drive_id, interview_id=None):
                 flash("Interview round saved. Call letters were sent.", "success")
                 return redirect(url_for("interviews.schedule", drive_id=drive.id))
             plan = service.preview(*details)
-        except ServiceError as e:
-            flash(str(e), "error")
     return render_template("interviews.html", drive=drive, interview=interview, plan=plan,
                            kinds=service.KINDS, people=service.candidates(drive))

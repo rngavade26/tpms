@@ -5,7 +5,8 @@ from sqlalchemy.exc import IntegrityError
 from .. import clock
 from ..errors import ServiceError
 from ..extensions import db
-from ..models import Interview, InterviewSlot, Notification
+from ..messages import notify
+from ..models import Interview, InterviewSlot
 
 KINDS = ["Technical", "HR", "Aptitude"]
 
@@ -63,7 +64,7 @@ def preview(drive, round_no, kind, venue, starts_at, duration, interview=None):
 # Creates a round, or moves an existing one (alternative flow A1).
 def schedule(drive, round_no, kind, venue, starts_at, duration, interview=None):
     plan = preview(drive, round_no, kind, venue, starts_at, duration, interview)
-    moved = interview is not None
+    subject = "Revised interview" if interview else "Interview call"
     if interview is None:
         interview = Interview(drive_id=drive.id)
     interview.round_no, interview.kind, interview.venue = round_no, kind, venue.strip()
@@ -74,13 +75,11 @@ def schedule(drive, round_no, kind, venue, starts_at, duration, interview=None):
     except IntegrityError:
         db.session.rollback()
         raise ServiceError(f"Round {round_no} already exists for this drive.")
-    interview.slots = [InterviewSlot(application=a, starts_at=s, ends_at=e) for a, s, e in plan]
+    interview.slots = [InterviewSlot(application_id=a.id, starts_at=s, ends_at=e) for a, s, e in plan]
     for a, start, _end in plan:
         a.status = "INTERVIEW_SCHEDULED"
-        db.session.add(Notification(
-            user_id=a.student.user_id,
-            subject=f"{'Revised interview' if moved else 'Interview call'}: {drive.opening.company.name}",
-            body=f"Round {round_no} ({kind}) on {start:%d %b %Y} at {start:%H:%M}, {interview.venue}. "
-                 "Bring your college ID and a printed resume."))
+        notify(a.student.user_id, f"{subject}: {drive.opening.company.name}",
+               f"Round {round_no} ({kind}) on {start:%d %b %Y} at {start:%H:%M}, {interview.venue}. "
+               "Bring your college ID and a printed resume.")
     db.session.commit()
     return interview

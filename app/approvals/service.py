@@ -1,6 +1,6 @@
 from ..errors import ServiceError
 from ..extensions import db
-from ..models import AuditLog, Notification
+from ..messages import audit, notify
 
 
 def review_student(tpo, profile, approve, reason=""):
@@ -11,8 +11,8 @@ def review_student(tpo, profile, approve, reason=""):
     profile.status = "VERIFIED" if approve else "REJECTED"
     profile.reject_reason = None if approve else reason.strip()[:300]
     body = "Your profile is verified. You can apply to drives." if approve else f"Reason: {profile.reject_reason}"
-    db.session.add(Notification(user_id=profile.user_id, subject=f"Profile {profile.status.lower()}", body=body))
-    db.session.add(AuditLog(actor_id=tpo.id, action=f"Student {profile.roll_no} {profile.status}"))
+    notify(profile.user_id, f"Profile {profile.status.lower()}", body)
+    audit(tpo.id, f"Student {profile.roll_no} {profile.status}")
     db.session.commit()
 
 
@@ -23,7 +23,6 @@ def review_company(tpo, company, approve):
     for recruiter in company.recruiters:
         if approve:
             recruiter.status = "ACTIVE"
-        db.session.add(Notification(user_id=recruiter.id, subject=f"Company {company.status.lower()}",
-                                    body=f"{company.name} was {company.status.lower()} by the placement cell."))
-    db.session.add(AuditLog(actor_id=tpo.id, action=f"Company {company.name} {company.status}"))
+        notify(recruiter.id, f"Company {company.status.lower()}", f"{company.name} was {company.status.lower()} by the placement cell.")
+    audit(tpo.id, f"Company {company.name} {company.status}")
     db.session.commit()

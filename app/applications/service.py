@@ -2,7 +2,8 @@ from sqlalchemy.exc import IntegrityError
 
 from ..errors import ServiceError
 from ..extensions import db
-from ..models import Application, Notification, Resume
+from ..messages import notify
+from ..models import Application, Resume
 from .eligibility import unmet_criteria
 
 
@@ -24,7 +25,6 @@ def apply(student, drive, resume_id):
     except IntegrityError:
         db.session.rollback()
         raise ServiceError("You already applied to this drive.")
-    db.session.add(Notification(user_id=student.user_id, subject=f"Application {application.code} received",
-                                body=f"{drive.opening.company.name}, {drive.opening.title}."))
+    notify(student.user_id, f"Application {application.code} received", f"{drive.opening.company.name}, {drive.opening.title}.")
     db.session.commit()
     return application

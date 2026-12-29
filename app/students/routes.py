@@ -1,7 +1,7 @@
 from flask import (Blueprint, abort, current_app, flash, g, redirect, render_template, request,
                    send_from_directory, url_for)
 
-from ..errors import ServiceError
+from ..errors import show_errors
 from ..extensions import db
 from ..models import DEPARTMENTS, STUDENT, Resume
 from ..security import role_required
@@ -15,24 +15,20 @@ bp = Blueprint("students", __name__)
 def profile():
     if request.method == "POST":
         f = request.form
-        try:
+        with show_errors():
             service.save_profile(g.user.profile, f.get("department"), f.get("cgpa", ""),
                                  f.get("backlogs", ""), f.get("passing_year", ""))
             flash("Profile sent to the TPO for verification.", "success")
             return redirect(url_for("students.profile"))
-        except ServiceError as e:
-            flash(str(e), "error")
     return render_template("profile.html", profile=g.user.profile, departments=DEPARTMENTS)
 
 
 @bp.post("/profile/resumes")
 @role_required(STUDENT)
 def add_resume():
-    try:
+    with show_errors():
         service.add_resume(g.user.profile, request.form.get("title", ""), request.files.get("file"))
         flash("Resume uploaded.", "success")
-    except ServiceError as e:
-        flash(str(e), "error")
     return redirect(url_for("students.profile"))
 
 
