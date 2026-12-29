@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Company registration{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block body %}
+<form class="card" method="post">{{ m.csrf() }}
+  <h1>Company registration</h1><p class="sub">The placement cell reviews every company before the account becomes active.</p>
+  <div class="grid" style="grid-template-columns:1fr">{{ m.field("company", "Company name") }}{{ m.field("industry", "Industry") }}{{ m.field("name", "Recruiter name") }}{{ m.field("email", "Work email", "email") }}
+  {{ m.field("password", "Password", "password") }}{{ m.field("confirm", "Confirm password", "password") }}</div>
+  <div class="row"><button>Register</button><a href="{{ url_for('auth.login') }}">Log in</a></div>
+</form>
+{% endblock %}

@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Log in{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block body %}
+<form class="card" method="post">{{ m.csrf() }}
+  <h1>Log in</h1><p class="sub">Students, recruiters and placement officers use the same page.</p>
+  <div class="grid" style="grid-template-columns:1fr">{{ m.field("email", "Email", "email") }}{{ m.field("password", "Password", "password") }}</div>
+  <div class="row"><button>Log in</button><a href="{{ url_for('auth.register') }}">Student registration</a><a href="{{ url_for('auth.register_recruiter') }}">Company registration</a></div>
+</form>
+<form class="card" method="post" action="{{ url_for('auth.resend') }}">{{ m.csrf() }}
+  <h2>Activation link expired?</h2>{{ m.field("email", "Institute email", "email") }}
+  <div class="row"><button class="alt">Send a new link</button></div>
+</form>
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Student registration{% endblock %}
+{% block width %}narrow{% endblock %}
+{% block body %}
+<form class="card" method="post">{{ m.csrf() }}
+  <h1>Student registration</h1><p class="sub">Use your institute email. An activation link will be sent to it.</p>
+  <div class="grid" style="grid-template-columns:1fr">{{ m.field("name", "Full name") }}{{ m.field("roll_no", "College roll number") }}{{ m.field("email", "Institute email", "email") }}
+  {{ m.field("password", "Password", "password") }}{{ m.field("confirm", "Confirm password", "password") }}</div>
+  <p class="sub" style="margin:10px 0 0">At least 8 characters with upper case, lower case, a digit and a symbol.</p>
+  <div class="row"><button>Register</button><a href="{{ url_for('auth.login') }}">Already registered? Log in</a></div>
+</form>
+{% endblock %}
