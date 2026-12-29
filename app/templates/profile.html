@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}My profile{% endblock %}
+{% block body %}
+<h1>My profile {{ m.tag(profile.status) }}</h1><p class="sub">{{ user.name }}, {{ profile.roll_no }}. Saving sends the details to the TPO for verification.</p>
+{% if profile.reject_reason %}<div class="flash error">Rejected: {{ profile.reject_reason }}</div>{% endif %}
+<div class="cols">
+<form class="card" method="post">{{ m.csrf() }}<h2>Academic details</h2>
+  <div class="grid">{{ m.choose("department", "Department", departments, profile.department) }}{{ m.field("cgpa", "CGPA", "number", profile.cgpa, step="0.01", min=0, max=10) }}{{ m.field("backlogs", "Active backlogs", "number", profile.backlogs, min=0) }}{{ m.field("passing_year", "Passing year", "number", profile.passing_year) }}</div>
+  <div class="row"><button>Save and submit</button></div></form>
+<form class="card" method="post" action="{{ url_for('students.add_resume') }}" enctype="multipart/form-data">{{ m.csrf() }}<h2>Resumes</h2>
+  <table>{% for r in profile.resumes %}<tr><td><a href="{{ url_for('students.resume', resume_id=r.id) }}">{{ r.title }}</a></td><td>{% if r.is_default %}{{ m.tag("DEFAULT") }}{% endif %}</td></tr>{% else %}<tr><td>No resume yet.</td></tr>{% endfor %}</table>
+  <div class="grid" style="margin-top:12px">{{ m.field("title", "Resume title") }}<label>PDF, up to 2 MB<input type="file" name="file" accept="application/pdf" required></label></div>
+  <div class="row"><button>Upload</button></div></form>
+</div>
+{% endblock %}

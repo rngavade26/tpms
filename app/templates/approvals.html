@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Approvals{% endblock %}
+{% block body %}
+<h1>Approvals</h1><p class="sub">Students and companies waiting for the placement cell.</p>
+<div class="card"><h2>Student profiles</h2><table><tr><th>Roll no.</th><th>Name</th><th>Department</th><th>CGPA</th><th>Backlogs</th><th>Year</th><th>Decision</th></tr>
+{% for s in students %}<tr><td>{{ s.roll_no }}</td><td>{{ s.user.name }}</td><td>{{ s.department }}</td><td>{{ s.cgpa }}</td><td>{{ s.backlogs }}</td><td>{{ s.passing_year }}</td>
+<td><form method="post" action="{{ url_for('approvals.student', profile_id=s.id) }}">{{ m.csrf() }}<button name="decision" value="approve">Verify</button><input name="reason" placeholder="Reason to reject" aria-label="Reason to reject"><button class="alt" name="decision" value="reject">Reject</button></form></td></tr>
+{% else %}<tr><td colspan="7">No profiles waiting.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Companies</h2><table><tr><th>Company</th><th>Industry</th><th>Recruiter</th><th>Decision</th></tr>
+{% for c in companies %}<tr><td>{{ c.name }}</td><td>{{ c.industry }}</td><td>{% for r in c.recruiters %}{{ r.name }}, {{ r.email }}{% endfor %}</td>
+<td><form method="post" action="{{ url_for('approvals.company', company_id=c.id) }}">{{ m.csrf() }}<button name="decision" value="approve">Approve</button><button class="alt" name="decision" value="reject">Reject</button></form></td></tr>
+{% else %}<tr><td colspan="4">No companies waiting.</td></tr>{% endfor %}</table></div>
+{% endblock %}
