@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Placement drives{% endblock %}
+{% block body %}
+<h1>Placement drives</h1><p class="sub">Review proposals, close drives and schedule interviews.</p>
+<div class="card"><h2>Proposals waiting for review</h2><table><tr><th>Company</th><th>Role</th><th>CTC</th><th></th></tr>
+{% for o in proposals %}<tr><td>{{ o.company.name }}</td><td>{{ o.title }}</td><td>{{ o.ctc|lpa }}</td><td><a href="{{ url_for('drives.review', opening_id=o.id) }}">Review</a></td></tr>
+{% else %}<tr><td colspan="4">No proposals waiting.</td></tr>{% endfor %}</table></div>
+<div class="card"><h2>Drives</h2><table><tr><th>Drive</th><th>Company and role</th><th>Category</th><th>Deadline</th><th>Drive date</th><th>Applicants</th><th>Status</th><th></th></tr>
+{% for d in drives %}<tr><td>{{ d.code }}</td><td>{{ d.opening.company.name }}<br>{{ d.opening.title }}</td><td>{{ m.tag(d.category) }}</td><td>{{ d.deadline.strftime("%d %b %Y") }}</td><td>{{ d.drive_date.strftime("%d %b %Y") }}</td><td>{{ d.applications|length }}</td><td>{{ m.tag("OPEN" if d.is_open else "CLOSED") }}</td>
+<td>{% if d.is_open %}<form method="post" action="{{ url_for('drives.close', drive_id=d.id) }}">{{ m.csrf() }}<button class="alt">Close</button></form>{% else %}<a href="{{ url_for('interviews.schedule', drive_id=d.id) }}">Interviews</a>{% endif %}</td></tr>
+{% else %}<tr><td colspan="8">No drives yet.</td></tr>{% endfor %}</table></div>
+{% endblock %}

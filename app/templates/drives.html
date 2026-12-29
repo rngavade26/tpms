@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Placement drives{% endblock %}
+{% block body %}
+<h1>Open placement drives</h1><p class="sub">Drives accept applications until the end of the deadline day.</p>
+<div class="card"><table><tr><th>Drive</th><th>Company and role</th><th>Category</th><th>CTC</th><th>Minimum CGPA</th><th>Apply by</th><th></th></tr>
+{% for d in drives %}<tr><td>{{ d.code }}</td><td><b>{{ d.opening.company.name }}</b><br>{{ d.opening.title }}</td><td>{{ m.tag(d.category) }}</td><td>{{ d.opening.ctc|lpa }}</td><td>{{ d.opening.min_cgpa }}</td><td>{{ d.deadline.strftime("%d %b %Y") }}</td><td>{% if d.id in applied %}{{ m.tag("APPLIED") }} {% endif %}<a href="{{ url_for('drives.detail', drive_id=d.id) }}">Details</a></td></tr>
+{% else %}<tr><td colspan="7">No open drives right now.</td></tr>{% endfor %}</table></div>
+{% endblock %}

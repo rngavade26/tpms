@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Job opening{% endblock %}
+{% block body %}
+{% set o = opening or {} %}{% set picked = request.form.getlist("departments") or o.departments or [] %}
+<h1>Job opening proposal</h1><p class="sub">The TPO reviews the proposal and publishes it as a placement drive.</p>
+{% if o.revision_note %}<div class="flash error">Change requested: {{ o.revision_note }}</div>{% endif %}
+<form class="card" method="post">{{ m.csrf() }}
+  <div class="grid">{{ m.field("title", "Role title", "text", o.title) }}{{ m.field("ctc", "CTC (rupees per year)", "number", o.ctc, min=1) }}{{ m.field("openings", "Number of openings", "number", o.openings, min=1) }}
+  {{ m.field("min_cgpa", "Minimum CGPA", "number", o.min_cgpa, step="0.01", min=0, max=10) }}{{ m.field("max_backlogs", "Maximum backlogs", "number", o.max_backlogs, min=0) }}{{ m.field("passing_year", "Passing year", "number", o.passing_year) }}</div>
+  <label style="margin-top:12px">Role description<textarea name="description" rows="3" required>{{ request.form.get("description", o.description or "") }}</textarea></label>
+  <label style="margin-top:12px">Eligible departments</label><div class="checks">{% for d in departments %}<label><input type="checkbox" name="departments" value="{{ d }}" {{ "checked" if d in picked }}>{{ d }}</label>{% endfor %}</div>
+  <div class="row"><button>Submit proposal</button></div></form>
+{% endblock %}

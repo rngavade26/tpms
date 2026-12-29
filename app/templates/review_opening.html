@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% import "_macros.html" as m with context %}
+{% block title %}Review proposal{% endblock %}
+{% block body %}
+<h1>{{ opening.company.name }}: {{ opening.title }} {{ m.tag(opening.status) }}</h1><p class="sub">{{ opening.description }}</p>
+<div class="cols"><div class="card"><h2>Proposal</h2><table>
+<tr><th>CTC</th><td>{{ opening.ctc|lpa }}</td></tr><tr><th>Openings</th><td>{{ opening.openings }}</td></tr><tr><th>Minimum CGPA</th><td>{{ opening.min_cgpa }}</td></tr><tr><th>Maximum backlogs</th><td>{{ opening.max_backlogs }}</td></tr><tr><th>Passing year</th><td>{{ opening.passing_year }}</td></tr><tr><th>Departments</th><td>{{ opening.departments|join(", ") }}</td></tr></table></div>
+{% if opening.status == "SUBMITTED" %}<div>
+<form class="card" method="post">{{ m.csrf() }}<h2>Schedule and publish</h2><div class="grid">{{ m.choose("category", "Category", categories) }}{{ m.choose("mode", "Mode", modes) }}{{ m.field("deadline", "Application deadline", "date") }}{{ m.field("drive_date", "Drive date", "date") }}{{ m.field("venue", "Venue") }}</div><div class="row"><button name="action" value="publish">Publish drive</button></div></form>
+<form class="card" method="post">{{ m.csrf() }}<h2>Ask for changes</h2>{{ m.field("note", "What should the recruiter change?") }}<div class="row"><button class="alt" name="action" value="revise">Send back</button></div></form></div>{% endif %}</div>
+{% endblock %}
