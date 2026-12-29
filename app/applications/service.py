@@ -3,7 +3,7 @@ from sqlalchemy.exc import IntegrityError
 from ..errors import ServiceError
 from ..extensions import db
 from ..messages import notify
-from ..models import Application, Resume
+from ..models import Application
 from .eligibility import unmet_criteria
 
 
@@ -14,11 +14,11 @@ def apply(student, drive, resume_id):
     unmet = unmet_criteria(student, drive)
     if unmet:
         raise ServiceError("You cannot apply. " + " ".join(unmet))
-    # Filtering by student stops anyone from attaching another student's resume.
-    resume = Resume.query.filter_by(id=resume_id, student_id=student.id).first()
+    # Looking only at the student's own list stops anyone from attaching another student's resume.
+    resume = next((r for r in student.resumes if r.id == resume_id), None)
     if resume is None:
         raise ServiceError("Choose one of your uploaded resumes.")
-    application = Application(student=student, drive=drive, resume=resume)
+    application = Application.from_profile(student, drive, resume)
     db.session.add(application)
     try:
         db.session.flush()

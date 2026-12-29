@@ -22,8 +22,8 @@ def index():
 def student(profile_id):
     profile = db.get_or_404(StudentProfile, profile_id)
     with show_errors():
-        service.review_student(g.user, profile, request.form.get("decision") == "approve",
-                               request.form.get("reason", ""))
+        service.review_student(g.user, profile, request.form.get("version", type=int),
+                               request.form.get("decision") == "approve", request.form.get("reason", ""))
         flash(f"{profile.user.name}: {profile.status}", "success")
     return redirect(url_for("approvals.index"))
 

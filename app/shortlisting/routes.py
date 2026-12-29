@@ -24,7 +24,8 @@ def shortlist(drive_id):
         abort(404)
     try:
         if request.method == "POST":
-            yes, no = service.confirm(drive, request.form.getlist("selected", type=int))
+            yes, no = service.confirm(drive, request.form.getlist("selected", type=int),
+                                      reject_all=request.form.get("reject_all") == "yes")
             flash(f"Shortlist saved: {yes} shortlisted, {no} not shortlisted. Applicants were notified.", "success")
             return redirect(url_for("shortlisting.shortlist", drive_id=drive_id))
         pending, chosen = service.pending_applications(drive), set()

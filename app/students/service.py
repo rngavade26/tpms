@@ -5,25 +5,23 @@ from flask import current_app
 
 from ..errors import ServiceError
 from ..extensions import db
+from ..forms import cgpa_value, whole_number
 from ..models import DEPARTMENTS, Application, JobOpening, PlacementDrive, Resume
 
 MAX_RESUME = 2 * 1024 * 1024
 
 
 def save_profile(profile, department, cgpa, backlogs, passing_year):
-    try:
-        cgpa, backlogs, passing_year = float(cgpa), int(backlogs), int(passing_year)
-    except ValueError:
-        raise ServiceError("CGPA, backlogs and passing year must be numbers.")
     if department not in DEPARTMENTS:
         raise ServiceError("Choose a department from the list.")
-    # Written so that NaN also fails the check.
-    if not 0 <= cgpa <= 10 or backlogs < 0 or not 2000 <= passing_year <= 2100:
-        raise ServiceError("CGPA must be 0 to 10, backlogs 0 or more, and the year a valid year.")
+    cgpa = cgpa_value(cgpa)
+    backlogs = whole_number(backlogs, "Backlogs", 0, 50)
+    passing_year = whole_number(passing_year, "Passing year", 2000, 2100)
     profile.department, profile.cgpa = department, cgpa
     profile.backlogs, profile.passing_year = backlogs, passing_year
     # Any change to academic details must be verified again.
     profile.status, profile.reject_reason = "SUBMITTED", None
+    profile.version += 1
     db.session.commit()
 
 

@@ -27,11 +27,11 @@ def test_bad_profile_values_rejected(make, values):
 def test_tpo_verifies_or_rejects_with_reason(make):
     tpo, student = make.user("TPO"), make.student(status="SUBMITTED")
     with pytest.raises(ServiceError, match="reason"):
-        approvals.review_student(tpo, student, False)
-    approvals.review_student(tpo, student, False, "Wrong CGPA")
+        approvals.review_student(tpo, student, 1, False)
+    approvals.review_student(tpo, student, 1, False, "Wrong CGPA")
     assert (student.status, student.reject_reason) == ("REJECTED", "Wrong CGPA")
     with pytest.raises(ServiceError, match="not waiting"):
-        approvals.review_student(tpo, student, True)
+        approvals.review_student(tpo, student, 1, True)
 
 
 @pytest.mark.parametrize("data,message", [(b"MZ not a pdf", "PDF"), (PDF + b"0" * service.MAX_RESUME, "2 MB")])

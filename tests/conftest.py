@@ -5,7 +5,7 @@ from werkzeug.security import generate_password_hash
 
 from app import clock, create_app
 from app.extensions import db
-from app.models import (Application, Company, JobOpening, PlacementDrive, Resume, StudentProfile, User)
+from app.models import Application, Company, JobOpening, PlacementDrive, Resume, StudentProfile, User
 
 NOW = datetime(2027, 1, 4, 10, 0)
 PASSWORD = "Tpms@2027"
@@ -66,7 +66,7 @@ class Make:
 
     def application(self, drive, student=None, status="APPLIED"):
         student = student or self.student()
-        return self.add(Application(student=student, drive=drive, resume=student.resumes[0], status=status))
+        return self.add(Application.from_profile(student, drive, student.resumes[0], status=status))
 
 
 @pytest.fixture

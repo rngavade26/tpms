@@ -1,11 +1,14 @@
 from ..errors import ServiceError
-from ..extensions import db
+from ..extensions import db, lock_for_write
 from ..messages import audit, notify
 
 
-def review_student(tpo, profile, approve, reason=""):
+def review_student(tpo, profile, version, approve, reason=""):
+    lock_for_write()
     if profile.status != "SUBMITTED":
         raise ServiceError("This profile is not waiting for verification.")
+    if version != profile.version:
+        raise ServiceError("The student changed this profile after you opened the page. Check the new values.")
     if not approve and not reason.strip():
         raise ServiceError("Give a reason for rejecting the profile.")
     profile.status = "VERIFIED" if approve else "REJECTED"

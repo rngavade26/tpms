@@ -5,6 +5,7 @@ from pathlib import Path
 from flask import Flask, render_template
 from sqlalchemy import event
 from sqlalchemy.engine import Engine
+from werkzeug.routing import IntegerConverter
 
 from .extensions import csrf, db
 
@@ -13,6 +14,12 @@ from .extensions import csrf, db
 @event.listens_for(Engine, "connect")
 def enable_foreign_keys(connection, _record):
     connection.execute("PRAGMA foreign_keys=ON")
+
+
+# An id too large for the database cannot exist, so the page is simply not found.
+class IdConverter(IntegerConverter):
+    def __init__(self, url_map, max=2**31 - 1, **kwargs):
+        super().__init__(url_map, max=max, **kwargs)
 
 
 # Sessions must survive a restart, so the generated key is kept in the ignored instance folder.
@@ -33,6 +40,8 @@ def create_app(config=None):
         MAX_CONTENT_LENGTH=2 * 1024 * 1024 + 64 * 1024,
         SESSION_COOKIE_SAMESITE="Lax",
         SESSION_COOKIE_SECURE=os.environ.get("TPMS_HTTPS") == "1",
+        # Activation links are built from the request host, so only known hosts are accepted.
+        TRUSTED_HOSTS=os.environ.get("TPMS_HOSTS", "127.0.0.1,localhost").split(","),
         DEV_OUTBOX=os.environ.get("TPMS_DEV") == "1",
     )
     app.config.update(config or {})
@@ -40,6 +49,7 @@ def create_app(config=None):
         app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY") or load_secret_key(app.instance_path)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
 
+    app.url_map.converters["int"] = IdConverter
     db.init_app(app)
     csrf.init_app(app)
 

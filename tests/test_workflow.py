@@ -32,7 +32,7 @@ def test_proposal_to_interview(make, login):
     post(tpo, "/tpo/drives/1/close", "Drive closed")
     assert "checked" in recruiter.get("/recruiter/drives/1/shortlist?min_cgpa=7&max_backlogs=0").get_data(as_text=True)
     post(recruiter, "/recruiter/drives/1/shortlist", "1 shortlisted", selected="1")
-    form = dict(round_no="1", kind="HR", venue="Lab 1", date=day(12), time="09:00", duration="30")
+    form = {"round_no": "1", "kind": "HR", "venue": "Lab 1", "date": day(12), "time": "09:00", "duration": "30"}
     post(tpo, "/tpo/drives/1/interviews", "Planned slots", action="preview", **form)
     post(tpo, "/tpo/drives/1/interviews", "Call letters were sent", action="confirm", **form)
     assert "Lab 1" in me.get("/applications").get_data(as_text=True)

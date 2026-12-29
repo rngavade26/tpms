@@ -47,6 +47,8 @@ class StudentProfile(db.Model):
     passing_year = db.Column(db.Integer)
     status = db.Column(db.String(20), nullable=False, default="DRAFT")
     reject_reason = db.Column(db.String(300))
+    # Goes up at every edit, so the TPO approves exactly what the page showed.
+    version = db.Column(db.Integer, nullable=False, default=1)
     placement_status = db.Column(db.String(20), nullable=False, default="UNPLACED")
     user = db.relationship("User", back_populates="profile")
     resumes = db.relationship("Resume", back_populates="student", order_by="Resume.id")
@@ -109,6 +111,10 @@ class Application(db.Model):
     student_id = db.Column(db.ForeignKey("student_profile.id"), nullable=False)
     drive_id = db.Column(db.ForeignKey("placement_drive.id"), nullable=False)
     resume_id = db.Column(db.ForeignKey("resume.id"), nullable=False)
+    # Copied from the verified profile. A later profile edit must not change what the recruiter judges.
+    cgpa = db.Column(db.Float, nullable=False)
+    backlogs = db.Column(db.Integer, nullable=False)
+    department = db.Column(db.String(60), nullable=False)
     status = db.Column(db.String(30), nullable=False, default="APPLIED")
     applied_at = db.Column(db.DateTime, nullable=False, default=lambda: clock.now())
     student = db.relationship("StudentProfile", backref="applications")
@@ -116,6 +122,11 @@ class Application(db.Model):
     resume = db.relationship("Resume")
     slots = db.relationship("InterviewSlot", back_populates="application", order_by="InterviewSlot.starts_at")
     __table_args__ = (UniqueConstraint("student_id", "drive_id"),)
+
+    @classmethod
+    def from_profile(cls, student, drive, resume, **kw):
+        return cls(student=student, drive=drive, resume=resume, cgpa=student.cgpa,
+                   backlogs=student.backlogs, department=student.department, **kw)
 
     @property
     def code(self):

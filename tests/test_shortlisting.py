@@ -40,6 +40,8 @@ def test_failed_commit_leaves_no_partial_shortlist(make, monkeypatch):
 
     def fail():
         db.session.flush()
+        # Every applicant must already be decided at the first and only commit.
+        assert [r.status for r in rows] == ["SHORTLISTED", "NOT_SHORTLISTED"]
         raise RuntimeError("disk full")
     monkeypatch.setattr(db.session, "commit", fail)
     with pytest.raises(RuntimeError):

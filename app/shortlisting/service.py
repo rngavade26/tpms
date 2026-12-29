@@ -1,7 +1,6 @@
 from ..errors import ServiceError
-from ..extensions import db
+from ..extensions import db, lock_for_write
 from ..messages import notify
-from ..models import Application
 
 
 def pending_applications(drive):
@@ -13,17 +12,18 @@ def pending_applications(drive):
 # Alternative flow A1: marks every applicant that passes the cutoffs.
 def preselect(applications, min_cgpa, max_backlogs):
     return {a.id for a in applications
-            if a.student.cgpa >= min_cgpa and a.student.backlogs <= max_backlogs}
+            if a.cgpa >= min_cgpa and a.backlogs <= max_backlogs}
 
 
 # All applicants change in one commit, so a failure leaves none of them changed.
-def confirm(drive, selected_ids):
+def confirm(drive, selected_ids, reject_all=False):
+    lock_for_write()
     applications = pending_applications(drive)
     if not applications:
         raise ServiceError("There are no applications waiting for shortlisting.")
     selected = set(selected_ids)
-    if not selected:
-        raise ServiceError("Select at least one candidate.")
+    if not selected and not reject_all:
+        raise ServiceError("Select at least one candidate, or tick that nobody qualifies.")
     if not selected <= {a.id for a in applications}:
         raise ServiceError("The selection contains a candidate who is not in this drive.")
     for a in applications:

@@ -4,13 +4,14 @@ from sqlalchemy.exc import IntegrityError
 
 from .. import clock
 from ..errors import ServiceError
-from ..extensions import db
+from ..extensions import db, lock_for_write
 from ..messages import audit, notify
-from ..models import DEPARTMENTS, JobOpening, PlacementDrive, StudentProfile
+from ..models import DEPARTMENTS, Interview, JobOpening, PlacementDrive, StudentProfile
 
 NOTICE_DAYS = 3
 CATEGORIES = ["REGULAR", "DREAM"]
-MODES = ["On campus", "Online"]
+ONLINE = "Online"
+MODES = ["On campus", ONLINE]
 
 
 # Used for a new proposal and for resubmitting one that the TPO sent back.
@@ -58,16 +59,16 @@ def publish(tpo, opening, category, drive_date, deadline, mode, venue):
     if deadline < today or deadline >= drive_date:
         raise ServiceError("Application deadline must be today or later and before the drive date.")
     venue = venue.strip()
-    clash = PlacementDrive.query.filter_by(drive_date=drive_date).filter(
-        db.func.lower(PlacementDrive.venue) == venue.lower()).first()
-    if clash:
-        raise ServiceError(f"{venue} is already booked for {clash.opening.company.name} on that date. "
-                           "Choose another slot.")
+    if mode != ONLINE:
+        lock_for_write()
+        taken_by = room_taken(venue, drive_date)
+        if taken_by:
+            raise ServiceError(f"{venue} is already booked for {taken_by} on that date. Choose another slot.")
     drive = PlacementDrive(opening=opening, category=category, drive_date=drive_date,
                            deadline=deadline, mode=mode, venue=venue)
     opening.status = "ACCEPTED"
     db.session.add(drive)
-    for student in matching_students(opening):
+    for student in matching_students(opening, category):
         notify(student.user_id, f"New drive: {opening.company.name}", f"{opening.title}. Apply by {deadline:%d %b %Y}.")
     audit(tpo.id, f"Published drive for {opening.company.name}")
     try:
@@ -78,8 +79,23 @@ def publish(tpo, opening, category, drive_date, deadline, mode, venue):
     return drive
 
 
-def matching_students(opening):
-    return StudentProfile.query.filter(
+# A room is used by drives and by interviews, so both are checked. Returns the company or None.
+def room_taken(venue, day):
+    drive = PlacementDrive.query.filter(
+        PlacementDrive.drive_date == day, PlacementDrive.mode != ONLINE,
+        db.func.lower(PlacementDrive.venue) == venue.lower()).first()
+    if drive:
+        return drive.opening.company.name
+    interview = Interview.query.filter(
+        db.func.date(Interview.starts_at) == day.isoformat(),
+        db.func.lower(Interview.venue) == venue.lower()).first()
+    return interview.drive.opening.company.name if interview else None
+
+
+# Students who are already placed can join only DREAM drives, so only those are announced to them.
+def matching_students(opening, category):
+    query = StudentProfile.query if category == "DREAM" else StudentProfile.query.filter_by(placement_status="UNPLACED")
+    return query.filter(
         StudentProfile.status == "VERIFIED", StudentProfile.cgpa >= opening.min_cgpa,
         StudentProfile.backlogs <= opening.max_backlogs,
         StudentProfile.passing_year == opening.passing_year,

@@ -1,0 +1,41 @@
+........................................................................ [ 66%]
+.....................................                                    [100%]
+=============================== tests coverage ================================
+______________ coverage: platform win32, python 3.12.13-final-0 _______________
+
+Name                              Stmts   Miss  Cover
+-----------------------------------------------------
+app\__init__.py                      42      5    88%
+app\applications\__init__.py          1      0   100%
+app\applications\eligibility.py      20      0   100%
+app\applications\routes.py           34      1    97%
+app\applications\service.py          26      3    88%
+app\approvals\__init__.py             1      0   100%
+app\approvals\routes.py              27      0   100%
+app\approvals\service.py             27      1    96%
+app\auth\__init__.py                  1      0   100%
+app\auth\routes.py                   70     32    54%
+app\auth\service.py                  99      7    93%
+app\cli.py                           14      4    71%
+app\clock.py                          5      1    80%
+app\drives\__init__.py                1      0   100%
+app\drives\routes.py                 70      1    99%
+app\drives\service.py                83      7    92%
+app\errors.py                        10      0   100%
+app\extensions.py                     9      0   100%
+app\forms.py                         27      4    85%
+app\interviews\__init__.py            1      0   100%
+app\interviews\routes.py             35      0   100%
+app\interviews\service.py            69      4    94%
+app\messages.py                       6      0   100%
+app\models.py                       138      0   100%
+app\security.py                      23      0   100%
+app\shortlisting\__init__.py          1      0   100%
+app\shortlisting\routes.py           35      2    94%
+app\shortlisting\service.py          25      0   100%
+app\students\__init__.py              1      0   100%
+app\students\routes.py               31      6    81%
+app\students\service.py              35      1    97%
+-----------------------------------------------------
+TOTAL                               967     79    92%
+109 passed in 81.39s (0:01:21)

@@ -4,9 +4,9 @@ from sqlalchemy.exc import IntegrityError
 
 from .. import clock
 from ..errors import ServiceError
-from ..extensions import db
+from ..extensions import db, lock_for_write
 from ..messages import notify
-from ..models import Interview, InterviewSlot
+from ..models import Interview, InterviewSlot, PlacementDrive
 
 KINDS = ["Technical", "HR", "Aptitude"]
 
@@ -19,6 +19,13 @@ def candidates(drive):
 def plan_slots(applications, starts_at, duration):
     step = timedelta(minutes=duration)
     return [(a, starts_at + i * step, starts_at + (i + 1) * step) for i, a in enumerate(applications)]
+
+
+# A drive keeps its room for the whole day, except from its own interviews.
+def drive_in_room(drive, venue, day):
+    return PlacementDrive.query.filter(
+        PlacementDrive.id != drive.id, PlacementDrive.drive_date == day, PlacementDrive.mode != "Online",
+        db.func.lower(PlacementDrive.venue) == venue.lower()).first()
 
 
 # Two time ranges overlap when each one starts before the other ends.
@@ -53,8 +60,11 @@ def preview(drive, round_no, kind, venue, starts_at, duration, interview=None):
     if starts_at <= clock.now():
         raise ServiceError("The interview must start in the future.")
     plan = plan_slots(people, starts_at, duration)
-    if plan[-1][2].date() != starts_at.date():
+    if (plan[-1][2] - timedelta(minutes=1)).date() != starts_at.date():
         raise ServiceError("The slots do not fit in one day. Start earlier or use shorter slots.")
+    other = drive_in_room(drive, venue.strip(), starts_at.date())
+    if other:
+        raise ServiceError(f"Scheduling conflict: {venue.strip()} is booked for {other.opening.company.name} on that date.")
     conflict = find_conflict(plan, venue.strip(), interview.id if interview else None)
     if conflict:
         raise ServiceError(f"Scheduling conflict: {conflict} Adjust the slot timings.")
@@ -63,6 +73,7 @@ def preview(drive, round_no, kind, venue, starts_at, duration, interview=None):
 
 # Creates a round, or moves an existing one (alternative flow A1).
 def schedule(drive, round_no, kind, venue, starts_at, duration, interview=None):
+    lock_for_write()
     plan = preview(drive, round_no, kind, venue, starts_at, duration, interview)
     subject = "Revised interview" if interview else "Interview call"
     if interview is None:

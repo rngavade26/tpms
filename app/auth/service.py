@@ -11,7 +11,7 @@ from .. import clock
 from ..errors import ServiceError
 from ..extensions import db
 from ..messages import audit, notify
-from ..models import (RECRUITER, STUDENT, ActivationToken, Company, StudentProfile, User)
+from ..models import RECRUITER, STUDENT, ActivationToken, Company, StudentProfile, User
 
 TOKEN_LIFE = timedelta(hours=24)
 MAX_FAILED_LOGINS = 5
@@ -22,7 +22,8 @@ DUMMY_HASH = generate_password_hash("not-a-real-password")
 
 def clean_email(email):
     email = email.strip().lower()
-    if not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    # The length check comes first because a very long text makes the pattern slow.
+    if len(email) > 200 or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         raise ServiceError("Enter a valid email address.")
     return email
 

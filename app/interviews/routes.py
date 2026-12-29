@@ -4,6 +4,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, u
 
 from ..errors import ServiceError, show_errors
 from ..extensions import db
+from ..forms import near_date, whole_number
 from ..models import TPO, Interview, PlacementDrive
 from ..security import role_required
 from . import service
@@ -23,11 +24,13 @@ def schedule(drive_id, interview_id=None):
     if request.method == "POST":
         f = request.form
         with show_errors():
+            day = near_date(f.get("date"), "interview date")
             try:
-                starts_at = datetime.fromisoformat(f"{f.get('date', '')}T{f.get('time', '')}")
-                round_no, duration = int(f.get("round_no", "")), int(f.get("duration", ""))
+                starts_at = datetime.combine(day, datetime.strptime(f.get("time", ""), "%H:%M").time())
             except ValueError:
-                raise ServiceError("Enter a valid round number, date, start time and duration.")
+                raise ServiceError("Enter a valid start time.")
+            round_no = whole_number(f.get("round_no"), "Round number", 1, 20)
+            duration = whole_number(f.get("duration"), "Slot duration", 10, 120)
             details = (drive, round_no, f.get("kind"), f.get("venue", ""), starts_at, duration, interview)
             if f.get("action") == "confirm":
                 service.schedule(*details)

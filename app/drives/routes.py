@@ -1,11 +1,10 @@
-from datetime import date
-
 from flask import Blueprint, abort, flash, g, redirect, render_template, request, url_for
 
 from ..applications.eligibility import unmet_criteria
-from ..errors import ServiceError, show_errors
+from ..errors import show_errors
 from ..extensions import db
-from ..models import (DEPARTMENTS, RECRUITER, STUDENT, TPO, Application, JobOpening, PlacementDrive)
+from ..forms import cgpa_value, near_date, whole_number
+from ..models import DEPARTMENTS, RECRUITER, STUDENT, TPO, Application, JobOpening, PlacementDrive
 from ..security import role_required
 from . import service
 
@@ -13,15 +12,15 @@ bp = Blueprint("drives", __name__)
 
 
 def opening_form(f):
-    try:
-        return {
-            "title": f.get("title", "").strip()[:120], "description": f.get("description", "").strip(),
-            "ctc": int(f.get("ctc", "")), "openings": int(f.get("openings", "")),
-            "min_cgpa": float(f.get("min_cgpa", "")), "max_backlogs": int(f.get("max_backlogs", "")),
-            "passing_year": int(f.get("passing_year", "")), "departments": f.getlist("departments"),
-        }
-    except ValueError:
-        raise ServiceError("CTC, openings, CGPA, backlogs and passing year must be numbers.")
+    return {
+        "title": f.get("title", "").strip()[:120], "description": f.get("description", "").strip(),
+        "ctc": whole_number(f.get("ctc"), "CTC", 1, 1_000_000_000),
+        "openings": whole_number(f.get("openings"), "Number of openings", 1, 10_000),
+        "min_cgpa": cgpa_value(f.get("min_cgpa")),
+        "max_backlogs": whole_number(f.get("max_backlogs"), "Maximum backlogs", 0, 50),
+        "passing_year": whole_number(f.get("passing_year"), "Passing year", 2000, 2100),
+        "departments": f.getlist("departments"),
+    }
 
 
 @bp.get("/recruiter/openings")
@@ -67,11 +66,8 @@ def review(opening_id):
                 service.request_revision(g.user, opening, f.get("note", ""))
                 flash("Proposal sent back to the recruiter.", "success")
             else:
-                try:
-                    drive_date = date.fromisoformat(f.get("drive_date", ""))
-                    deadline = date.fromisoformat(f.get("deadline", ""))
-                except ValueError:
-                    raise ServiceError("Enter a valid drive date and deadline.")
+                drive_date = near_date(f.get("drive_date"), "drive date")
+                deadline = near_date(f.get("deadline"), "application deadline")
                 drive = service.publish(g.user, opening, f.get("category"), drive_date, deadline,
                                         f.get("mode"), f.get("venue", ""))
                 flash(f"Drive {drive.code} published. Eligible students were notified.", "success")
